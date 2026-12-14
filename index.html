@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>二维码识别 / 生成工具</title>
+<script src="https://fastly.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script src="https://fastly.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<style>
+  :root{
+    --bg:#0f172a; --card:#1e293b; --line:#334155;
+    --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --ok:#22c55e; --err:#ef4444;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--text); min-height:100vh; padding:24px 16px;
+  }
+  .wrap{max-width:960px;margin:0 auto}
+  header{text-align:center;margin-bottom:28px}
+  header h1{font-size:26px;font-weight:700;margin-bottom:8px}
+  header p{color:var(--muted);font-size:14px}
+  .tabs{display:flex;gap:8px;justify-content:center;margin-bottom:24px}
+  .tabs button{
+    background:var(--card);border:1px solid var(--line);color:var(--muted);
+    padding:10px 22px;border-radius:10px;cursor:pointer;font-size:15px;transition:.2s;
+  }
+  .tabs button.active{background:var(--accent);color:#0f172a;border-color:var(--accent);font-weight:600}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:24px;display:none;
+  }
+  .card.active{display:block}
+  .drop{
+    border:2px dashed var(--line);border-radius:14px;padding:36px 20px;text-align:center;
+    cursor:pointer;transition:.2s;
+  }
+  .drop:hover,.drop.over{border-color:var(--accent);background:rgba(56,189,248,.06)}
+  .drop .icon{font-size:38px;margin-bottom:10px}
+  .drop p{color:var(--muted);font-size:14px}
+  .drop input{display:none}
+  .preview{margin-top:18px;text-align:center}
+  .preview img{max-width:280px;border-radius:10px;border:1px solid var(--line)}
+  .result{
+    margin-top:18px;background:#0b1120;border:1px solid var(--line);border-radius:12px;
+    padding:16px;word-break:break-all;font-size:14px;line-height:1.7;display:none;
+  }
+  .result.ok{border-left:3px solid var(--ok)}
+  .result.err{border-left:3px solid var(--err);color:var(--err)}
+  .result .label{color:var(--muted);font-size:12px;margin-bottom:6px}
+  textarea{
+    width:100%;min-height:110px;background:#0b1120;border:1px solid var(--line);border-radius:12px;
+    color:var(--text);padding:14px;font-size:15px;resize:vertical;font-family:inherit;
+  }
+  textarea:focus{outline:none;border-color:var(--accent)}
+  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
+  button.primary{
+    background:var(--accent);color:#0f172a;border:none;padding:12px 26px;border-radius:10px;
+    font-size:15px;font-weight:600;cursor:pointer;
+  }
+  button.ghost{
+    background:transparent;color:var(--muted);border:1px solid var(--line);padding:10px 18px;
+    border-radius:10px;cursor:pointer;font-size:14px;
+  }
+  .qrcanvas{margin-top:20px;text-align:center;display:none}
+  .qrcanvas img{background:#fff;padding:12px;border-radius:12px;max-width:100%}
+  .opts{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px}
+  .opts label{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:6px}
+  .opts input[type=number]{width:70px;background:#0b1120;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px}
+  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:30px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>二维码识别 / 生成工具</h1>
+    <p>上传二维码图片识别内容，或输入文本生成新二维码 · 纯前端本地处理</p>
+  </header>
+
+  <div class="tabs">
+    <button id="tab-decode" class="active" onclick="switchTab('decode')">识别二维码</button>
+    <button id="tab-encode" onclick="switchTab('encode')">生成二维码</button>
+  </div>
+
+  <!-- 识别 -->
+  <section id="card-decode" class="card active">
+    <div class="drop" id="dropZone">
+      <div class="icon">📷</div>
+      <p>点击选择 或 拖拽二维码图片到此处</p>
+      <p style="margin-top:6px;font-size:12px">支持 PNG / JPG / WebP</p>
+      <input type="file" id="fileInput" accept="image/*">
+    </div>
+    <div class="preview" id="previewBox"></div>
+    <div class="result" id="decodeResult"></div>
+    <div class="row">
+      <button class="ghost" onclick="copyDecodeResult()">复制识别结果</button>
+      <button class="ghost" onclick="goEncodeFromDecode()">用识别内容生成新二维码 →</button>
+    </div>
+  </section>
+
+  <!-- 生成 -->
+  <section id="card-encode" class="card">
+    <textarea id="encodeText" placeholder="输入要生成二维码的内容，例如：https://example.com 或一段文字"></textarea>
+    <div class="opts">
+      <label>尺寸 <input type="number" id="qrSize" value="320" min="120" max="800" step="20"></label>
+      <label>容错 <select id="qrLevel" style="background:#0b1120;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px">
+        <option value="L">L 低</option>
+        <option value="M" selected>M 中</option>
+        <option value="Q">Q 较高</option>
+        <option value="H">H 高</option>
+      </select></label>
+    </div>
+    <div class="row">
+      <button class="primary" onclick="generateQR()">生成二维码</button>
+      <button class="ghost" onclick="downloadQR()">下载 PNG</button>
+    </div>
+    <div class="qrcanvas" id="qrBox"><img id="qrImg" alt="二维码"></div>
+    <div class="result" id="encodeResult"></div>
+  </section>
+
+  <footer>所有处理均在浏览器本地完成，图片与数据不会上传服务器</footer>
+</div>
+
+<script>
+let decodedText = '';
+
+function switchTab(tab){
+  document.getElementById('card-decode').classList.toggle('active', tab==='decode');
+  document.getElementById('card-encode').classList.toggle('active', tab==='encode');
+  document.getElementById('tab-decode').classList.toggle('active', tab==='decode');
+  document.getElementById('tab-encode').classList.toggle('active', tab==='encode');
+}
+
+/* ===== 识别 ===== */
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const decodeResult = document.getElementById('decodeResult');
+
+dropZone.addEventListener('click', ()=>fileInput.click());
+fileInput.addEventListener('change', e=>{ if(e.target.files[0]) handleFile(e.target.files[0]); });
+['dragover','dragleave','drop'].forEach(ev=>{
+  dropZone.addEventListener(ev, e=>{
+    e.preventDefault();
+    dropZone.classList.toggle('over', ev==='dragover');
+    if(ev==='drop' && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+  });
+});
+
+function handleFile(file){
+  const reader = new FileReader();
+  reader.onload = ev=>{
+    const img = new Image();
+    img.onload = ()=>{
+      document.getElementById('previewBox').innerHTML = '';
+      document.getElementById('previewBox').appendChild(img);
+      decodeImage(img);
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function decodeImage(img){
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+  ctx.drawImage(img,0,0);
+  let data;
+  try{ data = ctx.getImageData(0,0,canvas.width,canvas.height); }
+  catch(err){ showDecode('err','读取图片失败：'+err.message); return; }
+  const code = jsQR(data.data, data.width, data.height, {inversionAttempts:'attemptBoth'});
+  if(code && code.data){
+    decodedText = code.data;
+    showDecode('ok','识别成功', code.data);
+  }else{
+    showDecode('err','未识别到二维码，请换一张清晰、完整的图片重试。');
+  }
+}
+
+function showDecode(type, label, text){
+  decodeResult.style.display='block';
+  decodeResult.className = 'result ' + type;
+  decodeResult.innerHTML = '<div class="label">'+label+'</div>' + (text ? escapeHtml(text) : '');
+}
+
+function copyDecodeResult(){
+  if(!decodedText){ alert('还没有可复制的识别结果'); return; }
+  navigator.clipboard.writeText(decodedText).then(()=>alert('已复制')).catch(()=>alert('复制失败'));
+}
+
+function goEncodeFromDecode(){
+  if(!decodedText){ alert('请先识别出二维码内容'); return; }
+  document.getElementById('encodeText').value = decodedText;
+  switchTab('encode');
+  generateQR();
+}
+
+/* ===== 生成 ===== */
+function generateQR(){
+  const text = document.getElementById('encodeText').value.trim();
+  const box = document.getElementById('encodeResult');
+  if(!text){
+    box.style.display='block'; box.className='result err';
+    box.innerHTML='请输入内容后再生成'; return;
+  }
+  const size = parseInt(document.getElementById('qrSize').value,10)||320;
+  const level = document.getElementById('qrLevel').value;
+  const qrImg = document.getElementById('qrImg');
+  QRCode.toDataURL(text, {width:size, margin:2, errorCorrectionLevel:level, color:{dark:'#000000',light:'#ffffff'}},
+    (err, url)=>{
+      if(err){
+        box.style.display='block'; box.className='result err';
+        box.innerHTML='生成失败：'+err.message; return;
+      }
+      qrImg.src = url;
+      document.getElementById('qrBox').style.display='block';
+      box.style.display='none';
+    });
+}
+
+function downloadQR(){
+  const img = document.getElementById('qrImg');
+  if(!img.src){ alert('请先生成二维码'); return; }
+  const a = document.createElement('a');
+  a.href = img.src; a.download = 'qrcode.png'; a.click();
+}
+
+function escapeHtml(s){
+  return s.replace(/[&<>"]'/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+</script>
+</body>
+</html>
