@@ -73,15 +73,51 @@ function loadImage(f){
   try{
    const data=ctx.getImageData(0,0,c.width,c.height);
    const code=jsQR(data.data,data.width,data.height,{inversionAttempts:'attemptBoth'});
-   if(code&&code.data){$('payload').value=code.data;status('ok','识别成功！已提取二维码内容。请点击“重建矢量二维码”。')}
-   else status('warn','暂未识别到标准二维码。请尝试更清晰、无遮挡的图片，或手动将二维码内容粘贴到下方输入框。专用小程序码/抖音码可能无法由通用解码器识别。');
+   if(code&&code.data){
+    $('payload').value=code.data;qrText=code.data;
+    const recovered=tryRecoverModules(data,code.location);
+    if(recovered){matrix=recovered;renderMatrix();status('ok','识别成功，并从原图中提取了二维码模块矩阵。请扫码验证后再导出。')}
+    else{matrix=null;status('warn','已识别二维码内容，但未能可靠提取原始模块矩阵。你仍可点击“重建矢量二维码”按内容重新生成。')}
+   }else status('warn','暂未识别到标准二维码。请尝试更清晰、无遮挡的图片，或手动将二维码内容粘贴到下方输入框。专用小程序码/抖音码可能无法由通用解码器识别。');
   }catch(err){status('error','图片读取失败：'+err.message)}
  };
  img.onerror=()=>status('error','图片加载失败，请换一张图片重试。');
  img.src=URL.createObjectURL(f);
 }
+// Best-effort sampling of the original QR module grid using jsQR's detected corners.
+function tryRecoverModules(imageData,loc){
+ if(!loc||!loc.topLeftCorner||!loc.topRightCorner||!loc.bottomRightCorner||!loc.bottomLeftCorner)return null;
+ const pts=[loc.topLeftCorner,loc.topRightCorner,loc.bottomRightCorner,loc.bottomLeftCorner],w=imageData.width,hg=imageData.height;
+ const gray=new Uint8Array(w*hg),hist=new Uint32Array(256);
+ for(let i=0,j=0;i<gray.length;i++,j+=4){const v=(imageData.data[j]*299+imageData.data[j+1]*587+imageData.data[j+2]*114)/1000;gray[i]=v;hist[Math.round(v)]++}
+ let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sb=0,wb=0,best=-1,t=128;
+ for(let i=0;i<256;i++){wb+=hist[i];if(!wb)continue;const wf=gray.length-wb;if(!wf)break;sb+=i*hist[i];const d=sb/wb-(sum-sb)/wf,v=wb*wf*d*d;if(v>best){best=v;t=i}}
+ const solve=(a,b)=>{for(let i=0;i<8;i++){let p=i;for(let r=i+1;r<8;r++)if(Math.abs(a[r][i])>Math.abs(a[p][i]))p=r;if(Math.abs(a[p][i])<1e-9)return null;[a[i],a[p]]=[a[p],a[i]];[b[i],b[p]]=[b[p],b[i]];let z=a[i][i];for(let c=i;c<8;c++)a[i][c]/=z;b[i]/=z;for(let r=0;r<8;r++)if(r!==i){z=a[r][i];for(let c=i;c<8;c++)a[r][c]-=z*a[i][c];b[r]-=z*b[i]}}return b};
+ let chosen=null,bestScore=0;
+ for(let n=21;n<=177;n+=4){
+  const A=[],B=[],src=[[0,0],[n,0],[n,n],[0,n]];
+  for(let i=0;i<4;i++){const [x,y]=src[i],p=pts[i];A.push([x,y,1,0,0,0,-x*p.x,-y*p.x]);B.push(p.x);A.push([0,0,0,x,y,1,-x*p.y,-y*p.y]);B.push(p.y)}
+  const H=solve(A,B);if(!H)continue;
+  const map=(x,y)=>{const z=H[6]*x+H[7]*y+1;return [(H[0]*x+H[1]*y+H[2])/z,(H[3]*x+H[4]*y+H[5])/z]};
+  const sample=(x,y)=>{const p=map(x+.5,y+.5),ix=Math.round(p[0]),iy=Math.round(p[1]);return ix<0||iy<0||ix>=w||iy>=hg?null:gray[iy*w+ix]<t};
+  let hit=0,count=0;
+  for(const [ox,oy] of [[0,0],[n-7,0],[0,n-7]])for(let y=0;y<7;y++)for(let x=0;x<7;x++){const v=sample(ox+x,oy+y);if(v===null)continue;const e=x===0||x===6||y===0||y===6||(x>=2&&x<=4&&y>=2&&y<=4);if(v===e)hit++;count++}
+  for(let i=8;i<n-8;i++)for(const [x,y] of [[i,6],[6,i]]){const v=sample(x,y);if(v!==null){if(v===(i%2===0))hit++;count++}}
+  const score=count?hit/count:0;
+  if(score>bestScore){bestScore=score;const bits=new Uint8Array(n*n);for(let y=0;y<n;y++)for(let x=0;x<n;x++)bits[y*n+x]=sample(x,y)?1:0;chosen={size:n,get:(x,y)=>!!bits[y*n+x],recovered:true,score}}
+ }
+ return bestScore>=.88?chosen:null;
+}
+function renderMatrix(){
+ if(!matrix)return;
+ const size=Math.max(128,Math.min(4096,Number($('size').value)||1024));
+ $('result').innerHTML=buildSvg(matrix,size);
+ $('dimensions').textContent=matrix.size+' × '+matrix.size+' 模块';
+ $('version').textContent=matrix.recovered?'原图模块提取 · 置信度 '+Math.round(matrix.score*100)+'%':'重建二维码';
+ ['svg','eps','pdf'].forEach(id=>$(id).disabled=false);
+}
 function buildSvg(m,size){
- const n=m.size,quiet=4,total=n+quiet*2,unit=size/total;
+ const n=m.size,quiet=4,total=n+quiet*2;
  let d='';
  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(m.get(x,y))d+='M'+(x+quiet)+' '+(y+quiet)+'h1v1h-1z';
  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+size+'" height="'+size+'" viewBox="0 0 '+total+' '+total+'" shape-rendering="crispEdges"><rect width="'+total+'" height="'+total+'" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>';
@@ -92,23 +128,21 @@ function rebuild(){
  try{
   matrix=QRCode.create(text,{errorCorrectionLevel:$('level').value});qrText=text;
   const size=Math.max(128,Math.min(4096,Number($('size').value)||1024));
-  const svg=buildSvg(matrix,size);$('result').innerHTML=svg;
-  $('dimensions').textContent=matrix.modules.size+' × '+matrix.modules.size+' 模块';
-  $('version').textContent='版本 '+matrix.version+' · '+$('level').value+' 容错';
-  ['svg','eps','pdf'].forEach(id=>$(id).disabled=false);
+  if(!matrix.recovered)matrix={size:matrix.modules.size,get:(x,y)=>matrix.modules.get(x,y),version:matrix.version};
+  renderMatrix();
   status('ok','矢量二维码已重建。建议使用手机扫码验证后再用于印刷或发布。');
  }catch(e){matrix=null;status('error','重建失败：'+e.message+'。内容可能过长或包含不支持的数据。')}
 }
 function currentSize(){return Math.max(128,Math.min(4096,Number($('size').value)||1024))}
 $('rebuild').addEventListener('click',rebuild);
-$('level').addEventListener('change',()=>{if(qrText)rebuild()});
+$('level').addEventListener('change',()=>{if(qrText){matrix=null;rebuild()}});
 $('size').addEventListener('change',()=>{if(qrText)rebuild()});
 $('svg').addEventListener('click',()=>{if(matrix)download('qr-vector.svg',buildSvg(matrix,currentSize()),'image/svg+xml;charset=utf-8')});
 $('eps').addEventListener('click',()=>{
  if(!matrix)return;
- const n=matrix.modules.size,q=4,total=n+q*2,s=currentSize(),scale=s/total;
+ const n=matrix.size,q=4,total=n+q*2,s=currentSize(),scale=s/total;
  let ps='%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 '+s+' '+s+'\n1 setgray 0 0 '+s+' '+s+' rectfill\n0 setgray\n';
- for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(matrix.modules.get(x,y))ps+=(q+x)*scale+' '+(q+n-1-y)*scale+' '+scale+' '+scale+' rectfill\n';
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(matrix.get(x,y))ps+=(q+x)*scale+' '+(q+n-1-y)*scale+' '+scale+' '+scale+' rectfill\n';
  ps+='showpage\n%%EOF';
  download('qr-vector.eps',ps,'application/postscript');
 });
