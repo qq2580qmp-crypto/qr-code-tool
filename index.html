@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#101827">
 <title>QR Vector Studio｜二维码矢量工坊</title>
 <script src="./jsQR.js"></script>
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode/1.5.1/qrcode.min.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--panel2:#172438;--line:#26364c;--text:#edf4ff;--muted:#91a3ba;--blue:#70b7ff;--cyan:#6ee7df;--orange:#ff9b70;--green:#70d6a0}
@@ -55,6 +56,7 @@ let matrix=null, qrText='';
 function checkLibraries(){
  const missing=[];
  if(typeof jsQR!=='function')missing.push('二维码识别库 jsQR.js');
+ if(typeof ZXing==='undefined'||typeof ZXing.BrowserQRCodeReader!=='function')missing.push('备用识别库 ZXing');
  if(typeof QRCode==='undefined'||typeof QRCode.create!=='function')missing.push('二维码生成库 QRCode');
  if(missing.length){
   status('error','工具组件没有加载成功：'+missing.join('、')+'。请确认文件完整，并保持网络连接后刷新页面。');
@@ -106,16 +108,42 @@ function loadImage(f){
 }
 // 多轮图像预处理后解码。QR 的 Reed-Solomon 纠错由 jsQR 解码器在解码阶段执行。
 function decodeWithPreprocessing(sourceCanvas){
+ // 多引擎、多预处理尝试：先 jsQR，再 ZXing。只有完整解码出的文本才作为候选。
  const attempts=[];
- const run=(canvas,label)=>{
-  const ctx=canvas.getContext('2d',{willReadFrequently:true});
-  const image=ctx.getImageData(0,0,canvas.width,canvas.height);
-  const result=jsQR(image.data,image.width,image.height,{inversionAttempts:'attemptBoth'});
-  if(result&&result.data)return {code:result,method:label};
+ const tryJsQR=(canvas,label)=>{
+  try{
+   const ctx=canvas.getContext('2d',{willReadFrequently:true});
+   const image=ctx.getImageData(0,0,canvas.width,canvas.height);
+   const result=jsQR(image.data,image.width,image.height,{inversionAttempts:'attemptBoth'});
+   if(result&&result.data)return {code:result,method:'jsQR · '+label,engine:'jsQR'};
+  }catch(e){}
   return null;
+ };
+ const tryZXing=(canvas,label)=>{
+  try{
+   if(typeof ZXing==='undefined'||!ZXing.BrowserQRCodeReader)return null;
+   const reader=new ZXing.BrowserQRCodeReader();
+   const result=reader.decodeFromCanvas(canvas);
+   if(result){
+    const text=typeof result.getText==='function'?result.getText():result.text;
+    if(text)return {code:{data:text},method:'ZXing · '+label,engine:'ZXing'};
+   }
+  }catch(e){}
+  return null;
+ };
+ const run=(canvas,label)=>{
+  let hit=tryJsQR(canvas,label);if(hit)return hit;
+  return tryZXing(canvas,label);
  };
  let hit=run(sourceCanvas,'原图');if(hit)return hit;
  const w=sourceCanvas.width,h=sourceCanvas.height;
+ // 对长宽方向分别补白，避免紧贴边缘的二维码缺少静区。
+ const padded=document.createElement('canvas');
+ padded.width=Math.round(w*1.18);padded.height=Math.round(h*1.18);
+ const pc=padded.getContext('2d',{willReadFrequently:true});
+ pc.fillStyle='#fff';pc.fillRect(0,0,padded.width,padded.height);
+ pc.drawImage(sourceCanvas,(padded.width-w)/2,(padded.height-h)/2);
+ hit=run(padded,'补白静区');if(hit)return hit;
  for(const angle of [90,180,270]){
   const c=document.createElement('canvas');
   c.width=(angle%180)?h:w;c.height=(angle%180)?w:h;
@@ -124,20 +152,26 @@ function decodeWithPreprocessing(sourceCanvas){
   x.drawImage(sourceCanvas,-w/2,-h/2);
   hit=run(c,'旋转 '+angle+'°');if(hit)return hit;
  }
- const scale=Math.min(3,Math.max(1,Math.ceil(1000/Math.max(w,h))));
+ const scale=Math.min(4,Math.max(2,Math.ceil(1400/Math.max(w,h))));
  const up=document.createElement('canvas');up.width=w*scale;up.height=h*scale;
- const ux=up.getContext('2d',{willReadFrequently:true});ux.imageSmoothingEnabled=true;ux.imageSmoothingQuality='high';ux.drawImage(sourceCanvas,0,0,up.width,up.height);
- hit=run(up,'放大 '+scale+' 倍');if(hit)return hit;
+ const ux=up.getContext('2d',{willReadFrequently:true});
+ ux.imageSmoothingEnabled=true;ux.imageSmoothingQuality='high';ux.drawImage(sourceCanvas,0,0,up.width,up.height);
+ hit=run(up,'高质量放大 '+scale+' 倍');if(hit)return hit;
  const src=ux.getImageData(0,0,up.width,up.height);
- for(const threshold of [96,128,160,192]){
-  const c=document.createElement('canvas');c.width=up.width;c.height=up.height;
-  const cx=c.getContext('2d',{willReadFrequently:true}),out=cx.createImageData(c.width,c.height);
-  for(let i=0;i<src.data.length;i+=4){
-   const gray=Math.round(.299*src.data[i]+.587*src.data[i+1]+.114*src.data[i+2]);
-   const v=gray<threshold?0:255;out.data[i]=out.data[i+1]=out.data[i+2]=v;out.data[i+3]=255;
+ // 多阈值二值化，并尝试反色；不同阈值适配彩色、渐变和低对比度图案。
+ for(const threshold of [80,104,128,152,176,200,224]){
+  for(const invert of [false,true]){
+   const c=document.createElement('canvas');c.width=up.width;c.height=up.height;
+   const cx=c.getContext('2d',{willReadFrequently:true}),out=cx.createImageData(c.width,c.height);
+   for(let i=0;i<src.data.length;i+=4){
+    const a=src.data[i+3]/255;
+    const gray=Math.round((.299*src.data[i]+.587*src.data[i+1]+.114*src.data[i+2])*a+255*(1-a));
+    let v=gray<threshold?0:255;if(invert)v=255-v;
+    out.data[i]=out.data[i+1]=out.data[i+2]=v;out.data[i+3]=255;
+   }
+   cx.putImageData(out,0,0);
+   hit=run(c,(invert?'反色 ':'')+'阈值 '+threshold);if(hit)return hit;
   }
-  cx.putImageData(out,0,0);
-  hit=run(c,'放大后阈值 '+threshold);if(hit)return hit;
  }
  return null;
 }
