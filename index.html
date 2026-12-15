@@ -2,232 +2,125 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>二维码识别 / 生成工具</title>
-<script src="https://fastly.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-<script src="https://fastly.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>QR Vector Studio｜二维码矢量工坊</title>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <style>
-  :root{
-    --bg:#0f172a; --card:#1e293b; --line:#334155;
-    --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --ok:#22c55e; --err:#ef4444;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
-    background:var(--bg); color:var(--text); min-height:100vh; padding:24px 16px;
-  }
-  .wrap{max-width:960px;margin:0 auto}
-  header{text-align:center;margin-bottom:28px}
-  header h1{font-size:26px;font-weight:700;margin-bottom:8px}
-  header p{color:var(--muted);font-size:14px}
-  .tabs{display:flex;gap:8px;justify-content:center;margin-bottom:24px}
-  .tabs button{
-    background:var(--card);border:1px solid var(--line);color:var(--muted);
-    padding:10px 22px;border-radius:10px;cursor:pointer;font-size:15px;transition:.2s;
-  }
-  .tabs button.active{background:var(--accent);color:#0f172a;border-color:var(--accent);font-weight:600}
-  .card{
-    background:var(--card);border:1px solid var(--line);border-radius:16px;
-    padding:24px;display:none;
-  }
-  .card.active{display:block}
-  .drop{
-    border:2px dashed var(--line);border-radius:14px;padding:36px 20px;text-align:center;
-    cursor:pointer;transition:.2s;
-  }
-  .drop:hover,.drop.over{border-color:var(--accent);background:rgba(56,189,248,.06)}
-  .drop .icon{font-size:38px;margin-bottom:10px}
-  .drop p{color:var(--muted);font-size:14px}
-  .drop input{display:none}
-  .preview{margin-top:18px;text-align:center}
-  .preview img{max-width:280px;border-radius:10px;border:1px solid var(--line)}
-  .result{
-    margin-top:18px;background:#0b1120;border:1px solid var(--line);border-radius:12px;
-    padding:16px;word-break:break-all;font-size:14px;line-height:1.7;display:none;
-  }
-  .result.ok{border-left:3px solid var(--ok)}
-  .result.err{border-left:3px solid var(--err);color:var(--err)}
-  .result .label{color:var(--muted);font-size:12px;margin-bottom:6px}
-  textarea{
-    width:100%;min-height:110px;background:#0b1120;border:1px solid var(--line);border-radius:12px;
-    color:var(--text);padding:14px;font-size:15px;resize:vertical;font-family:inherit;
-  }
-  textarea:focus{outline:none;border-color:var(--accent)}
-  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
-  button.primary{
-    background:var(--accent);color:#0f172a;border:none;padding:12px 26px;border-radius:10px;
-    font-size:15px;font-weight:600;cursor:pointer;
-  }
-  button.ghost{
-    background:transparent;color:var(--muted);border:1px solid var(--line);padding:10px 18px;
-    border-radius:10px;cursor:pointer;font-size:14px;
-  }
-  .qrcanvas{margin-top:20px;text-align:center;display:none}
-  .qrcanvas img{background:#fff;padding:12px;border-radius:12px;max-width:100%}
-  .opts{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px}
-  .opts label{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:6px}
-  .opts input[type=number]{width:70px;background:#0b1120;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px}
-  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:30px}
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--panel2:#172438;--line:#26364c;--text:#edf4ff;--muted:#91a3ba;--blue:#70b7ff;--cyan:#6ee7df;--orange:#ff9b70;--green:#70d6a0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1b3653 0,transparent 50%),var(--bg);color:var(--text);font:15px/1.6 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width:1120px;margin:auto;padding:38px 22px 64px}.top{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:42px}.brand{display:flex;align-items:center;gap:12px;font-weight:750;font-size:17px}.mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#72c9ff,#67dfd0);color:#071321;display:grid;place-items:center;font-size:21px}.pill{font-size:12px;color:var(--cyan);border:1px solid #315c68;border-radius:30px;padding:5px 10px}
+.hero{text-align:center;margin:0 auto 32px;max-width:760px}.eyebrow{color:var(--cyan);font-size:12px;letter-spacing:2px;font-weight:700}.hero h1{font-size:clamp(30px,5vw,48px);line-height:1.15;letter-spacing:-1.5px;margin:13px 0}.hero h1 span{background:linear-gradient(90deg,#8bcaff,#75e4d3);color:transparent;background-clip:text}.hero p{color:var(--muted);font-size:15px;margin:0 auto;max-width:620px}
+.layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr);gap:18px;align-items:start}.panel{background:linear-gradient(160deg,rgba(24,39,59,.98),rgba(16,27,43,.98));border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 18px 50px #0002}.panel h2{font-size:17px;margin:0 0 5px}.sub{font-size:13px;color:var(--muted);margin:0 0 18px}.drop{border:1.5px dashed #49627d;border-radius:16px;min-height:210px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:#0c1726;transition:.2s;cursor:pointer}.drop.over,.drop:hover{border-color:var(--blue);background:#12243a}.upload-icon{font-size:34px;margin-bottom:8px}.drop strong{font-size:15px}.drop small{color:var(--muted);margin-top:5px}.drop input{display:none}.filemeta{font-size:12px;color:var(--cyan);margin-top:12px}.preview{display:none;margin-top:16px;padding:12px;background:#0b1422;border:1px solid var(--line);border-radius:14px;text-align:center}.preview img{max-width:100%;max-height:270px;object-fit:contain}.status{display:none;margin-top:14px;padding:12px 14px;border-radius:12px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.status.ok{display:block;background:#102b29;border:1px solid #24584e;color:#a6f0d0}.status.warn{display:block;background:#302416;border:1px solid #674a2b;color:#ffd2a4}.status.error{display:block;background:#321c27;border:1px solid #663448;color:#ffb5c3}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}.btn{border:1px solid var(--line);border-radius:11px;padding:10px 15px;color:var(--text);background:#1a2a40;font-weight:650;font-size:13px}.btn:hover{border-color:#6c9bc5}.btn.primary{background:linear-gradient(100deg,#81c8ff,#6ee2d3);color:#071523;border:0}.btn:disabled{opacity:.4;cursor:not-allowed}
+.field{margin:16px 0}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:7px}.field textarea{width:100%;min-height:100px;resize:vertical;background:#0b1422;border:1px solid var(--line);border-radius:12px;color:var(--text);padding:12px;outline:none}.field textarea:focus,.field input:focus,.field select:focus{border-color:var(--blue);outline:none}.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field input,.field select{width:100%;background:#0b1422;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:10px}.result{min-height:280px;display:grid;place-items:center;background:#0b1422;border:1px solid var(--line);border-radius:16px;padding:20px;overflow:hidden}.result .empty{text-align:center;color:var(--muted);font-size:13px}.result canvas{max-width:100%;height:auto;background:white;padding:12px;border-radius:10px}.result svg{max-width:100%;height:auto;background:white;padding:12px;border-radius:10px}.result-info{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px;margin-top:10px}.formats{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.format{border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:12px;color:var(--muted)}.format.active{color:var(--cyan);border-color:#3b7775}.steps{display:grid;gap:12px;margin-top:20px}.step{display:flex;gap:11px;align-items:flex-start;color:var(--muted);font-size:13px}.step b{color:var(--text);display:block;font-size:13px}.num{width:25px;height:25px;border-radius:8px;background:#20354b;color:var(--cyan);display:grid;place-items:center;flex:none;font-size:12px;font-weight:700}.note{border-top:1px solid var(--line);margin-top:20px;padding-top:15px;color:var(--muted);font-size:12px}.footer{text-align:center;color:#6f829b;font-size:12px;margin-top:32px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.top{margin-bottom:30px}.shell{padding:24px 14px 48px}.panel{padding:17px}.result{min-height:230px}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>二维码识别 / 生成工具</h1>
-    <p>上传二维码图片识别内容，或输入文本生成新二维码 · 纯前端本地处理</p>
-  </header>
-
-  <div class="tabs">
-    <button id="tab-decode" class="active" onclick="switchTab('decode')">识别二维码</button>
-    <button id="tab-encode" onclick="switchTab('encode')">生成二维码</button>
-  </div>
-
-  <!-- 识别 -->
-  <section id="card-decode" class="card active">
-    <div class="drop" id="dropZone">
-      <div class="icon">📷</div>
-      <p>点击选择 或 拖拽二维码图片到此处</p>
-      <p style="margin-top:6px;font-size:12px">支持 PNG / JPG / WebP</p>
-      <input type="file" id="fileInput" accept="image/*">
-    </div>
-    <div class="preview" id="previewBox"></div>
-    <div class="result" id="decodeResult"></div>
-    <div class="row">
-      <button class="ghost" onclick="copyDecodeResult()">复制识别结果</button>
-      <button class="ghost" onclick="goEncodeFromDecode()">用识别内容生成新二维码 →</button>
-    </div>
-  </section>
-
-  <!-- 生成 -->
-  <section id="card-encode" class="card">
-    <textarea id="encodeText" placeholder="输入要生成二维码的内容，例如：https://example.com 或一段文字"></textarea>
-    <div class="opts">
-      <label>尺寸 <input type="number" id="qrSize" value="320" min="120" max="800" step="20"></label>
-      <label>容错 <select id="qrLevel" style="background:#0b1120;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px">
-        <option value="L">L 低</option>
-        <option value="M" selected>M 中</option>
-        <option value="Q">Q 较高</option>
-        <option value="H">H 高</option>
-      </select></label>
-    </div>
-    <div class="row">
-      <button class="primary" onclick="generateQR()">生成二维码</button>
-      <button class="ghost" onclick="downloadQR()">下载 PNG</button>
-    </div>
-    <div class="qrcanvas" id="qrBox"><img id="qrImg" alt="二维码"></div>
-    <div class="result" id="encodeResult"></div>
-  </section>
-
-  <footer>所有处理均在浏览器本地完成，图片与数据不会上传服务器</footer>
+<div class="shell">
+<header class="top"><div class="brand"><div class="mark">▦</div>QR Vector Studio</div><div class="pill">本地处理 · 无需上传</div></header>
+<section class="hero"><div class="eyebrow">SCAN · REBUILD · EXPORT</div><h1>让二维码，变成<span>可编辑的矢量图</span></h1><p>上传二维码图片，识别其中的内容并重建为清晰的矢量码。适用于海报、印刷、包装与设计排版。</p></section>
+<main class="layout">
+<section class="panel">
+<h2>01 / 上传并识别</h2><p class="sub">支持 PNG、JPG、WEBP 图片；建议使用清晰、完整的二维码。</p>
+<div class="drop" id="drop"><input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><div class="upload-icon">⌁</div><strong>点击选择二维码图片，或拖拽到这里</strong><small>图片仅在当前浏览器中处理，不会上传服务器</small><div class="filemeta" id="filemeta"></div></div>
+<div class="preview" id="preview"><img id="source" alt="上传的二维码图片"></div>
+<div class="status" id="decodeStatus" role="status"></div>
+<div class="field"><label for="payload">识别内容（也可以手动粘贴或修改）</label><textarea id="payload" placeholder="识别成功后，二维码内容会显示在这里；也可以直接输入网址或文本生成矢量码。"></textarea></div>
+<div class="actions"><button class="btn primary" id="rebuild">重建矢量二维码</button><button class="btn" id="copy">复制内容</button><button class="btn" id="clear">清空</button></div>
+<div class="note">提示：微信小程序码、抖音码等专用码可能采用非标准结构或特殊加密规则，通用解码器不一定能识别。</div>
+</section>
+<section class="panel">
+<h2>02 / 矢量预览与导出</h2><p class="sub">放大不失真，适合设计软件和印刷流程。</p>
+<div class="result" id="result"><div class="empty">▦<br>重建后将在这里显示矢量二维码预览</div></div>
+<div class="result-info"><span id="dimensions">等待生成</span><span id="version">—</span></div>
+<div class="controls">
+<div class="field"><label for="size">导出尺寸（px）</label><input id="size" type="number" min="128" max="4096" step="128" value="1024"></div>
+<div class="field"><label for="level">容错等级</label><select id="level"><option value="L">L · 低</option><option value="M" selected>M · 中</option><option value="Q">Q · 较高</option><option value="H">H · 高</option></select></div>
 </div>
-
+<div class="formats"><span class="format active">SVG · 矢量</span><span class="format">EPS · PostScript</span><span class="format">PDF · 打印</span></div>
+<div class="actions"><button class="btn primary" id="svg" disabled>下载 SVG</button><button class="btn" id="eps" disabled>下载 EPS</button><button class="btn" id="pdf" disabled>打印 / 保存 PDF</button></div>
+<div class="steps"><div class="step"><span class="num">1</span><div><b>识别二维码内容</b>从图片中读取可解码的数据。</div></div><div class="step"><span class="num">2</span><div><b>重建标准二维码矩阵</b>根据内容重新生成二维码模块。</div></div><div class="step"><span class="num">3</span><div><b>导出矢量文件</b>下载 SVG / EPS，或通过打印对话框保存 PDF。</div></div></div>
+<div class="note">重建是根据解码内容重新编码，并非对原图逐像素描摹。原始码型、版本、掩模或特殊品牌样式可能发生变化；导出前请务必用手机重新扫码验证。</div>
+</section>
+</main>
+<footer class="footer">QR Vector Studio · 所有识别与生成均在浏览器本地完成</footer>
+</div>
 <script>
-let decodedText = '';
-
-function switchTab(tab){
-  document.getElementById('card-decode').classList.toggle('active', tab==='decode');
-  document.getElementById('card-encode').classList.toggle('active', tab==='encode');
-  document.getElementById('tab-decode').classList.toggle('active', tab==='decode');
-  document.getElementById('tab-encode').classList.toggle('active', tab==='encode');
+const $=id=>document.getElementById(id);
+let matrix=null, qrText='';
+const drop=$('drop'),file=$('file');
+drop.addEventListener('click',()=>file.click());
+['dragenter','dragover'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)loadImage(f)});
+file.addEventListener('change',e=>{if(e.target.files[0])loadImage(e.target.files[0])});
+function status(type,msg){$('decodeStatus').className='status '+type;$('decodeStatus').textContent=msg}
+function loadImage(f){
+ if(!/^image\/(png|jpeg|webp|gif)$/.test(f.type)){status('error','文件格式不支持，请选择 PNG、JPG、WEBP 或 GIF 图片。');return}
+ if(f.size>15*1024*1024){status('error','图片超过 15MB，请压缩后重试。');return}
+ $('filemeta').textContent=f.name+' · '+(f.size/1024).toFixed(0)+' KB';
+ const reader=new FileReader();
+ reader.onload=()=>{$('source').src=reader.result;$('preview').style.display='block'};
+ reader.readAsDataURL(f);
+ const img=new Image();
+ img.onload=()=>{
+  const scale=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight));
+  const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*scale);c.height=Math.round(img.naturalHeight*scale);
+  const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,c.width,c.height);
+  try{
+   const data=ctx.getImageData(0,0,c.width,c.height);
+   const code=jsQR(data.data,data.width,data.height,{inversionAttempts:'attemptBoth'});
+   if(code&&code.data){$('payload').value=code.data;status('ok','识别成功！已提取二维码内容。请点击“重建矢量二维码”。')}
+   else status('warn','暂未识别到标准二维码。请尝试更清晰、无遮挡的图片，或手动将二维码内容粘贴到下方输入框。专用小程序码/抖音码可能无法由通用解码器识别。');
+  }catch(err){status('error','图片读取失败：'+err.message)}
+ };
+ img.onerror=()=>status('error','图片加载失败，请换一张图片重试。');
+ img.src=URL.createObjectURL(f);
 }
-
-/* ===== 识别 ===== */
-const dropZone = document.getElementById('dropZone');
-const fileInput = document.getElementById('fileInput');
-const decodeResult = document.getElementById('decodeResult');
-
-dropZone.addEventListener('click', ()=>fileInput.click());
-fileInput.addEventListener('change', e=>{ if(e.target.files[0]) handleFile(e.target.files[0]); });
-['dragover','dragleave','drop'].forEach(ev=>{
-  dropZone.addEventListener(ev, e=>{
-    e.preventDefault();
-    dropZone.classList.toggle('over', ev==='dragover');
-    if(ev==='drop' && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
-  });
+function buildSvg(m,size){
+ const n=m.size,quiet=4,total=n+quiet*2,unit=size/total;
+ let d='';
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(m.get(x,y))d+='M'+(x+quiet)+' '+(y+quiet)+'h1v1h-1z';
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="'+size+'" height="'+size+'" viewBox="0 0 '+total+' '+total+'" shape-rendering="crispEdges"><rect width="'+total+'" height="'+total+'" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>';
+}
+function download(name,content,type){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function rebuild(){
+ const text=$('payload').value.trim();if(!text){status('warn','请先上传并识别二维码，或手动输入二维码内容。');return}
+ try{
+  matrix=QRCode.create(text,{errorCorrectionLevel:$('level').value});qrText=text;
+  const size=Math.max(128,Math.min(4096,Number($('size').value)||1024));
+  const svg=buildSvg(matrix,size);$('result').innerHTML=svg;
+  $('dimensions').textContent=matrix.modules.size+' × '+matrix.modules.size+' 模块';
+  $('version').textContent='版本 '+matrix.version+' · '+$('level').value+' 容错';
+  ['svg','eps','pdf'].forEach(id=>$(id).disabled=false);
+  status('ok','矢量二维码已重建。建议使用手机扫码验证后再用于印刷或发布。');
+ }catch(e){matrix=null;status('error','重建失败：'+e.message+'。内容可能过长或包含不支持的数据。')}
+}
+function currentSize(){return Math.max(128,Math.min(4096,Number($('size').value)||1024))}
+$('rebuild').addEventListener('click',rebuild);
+$('level').addEventListener('change',()=>{if(qrText)rebuild()});
+$('size').addEventListener('change',()=>{if(qrText)rebuild()});
+$('svg').addEventListener('click',()=>{if(matrix)download('qr-vector.svg',buildSvg(matrix,currentSize()),'image/svg+xml;charset=utf-8')});
+$('eps').addEventListener('click',()=>{
+ if(!matrix)return;
+ const n=matrix.modules.size,q=4,total=n+q*2,s=currentSize(),scale=s/total;
+ let ps='%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 '+s+' '+s+'\n1 setgray 0 0 '+s+' '+s+' rectfill\n0 setgray\n';
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(matrix.modules.get(x,y))ps+=(q+x)*scale+' '+(q+n-1-y)*scale+' '+scale+' '+scale+' rectfill\n';
+ ps+='showpage\n%%EOF';
+ download('qr-vector.eps',ps,'application/postscript');
 });
-
-function handleFile(file){
-  const reader = new FileReader();
-  reader.onload = ev=>{
-    const img = new Image();
-    img.onload = ()=>{
-      document.getElementById('previewBox').innerHTML = '';
-      document.getElementById('previewBox').appendChild(img);
-      decodeImage(img);
-    };
-    img.src = ev.target.result;
-  };
-  reader.readAsDataURL(file);
-}
-
-function decodeImage(img){
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d');
-  canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
-  ctx.drawImage(img,0,0);
-  let data;
-  try{ data = ctx.getImageData(0,0,canvas.width,canvas.height); }
-  catch(err){ showDecode('err','读取图片失败：'+err.message); return; }
-  const code = jsQR(data.data, data.width, data.height, {inversionAttempts:'attemptBoth'});
-  if(code && code.data){
-    decodedText = code.data;
-    showDecode('ok','识别成功', code.data);
-  }else{
-    showDecode('err','未识别到二维码，请换一张清晰、完整的图片重试。');
-  }
-}
-
-function showDecode(type, label, text){
-  decodeResult.style.display='block';
-  decodeResult.className = 'result ' + type;
-  decodeResult.innerHTML = '<div class="label">'+label+'</div>' + (text ? escapeHtml(text) : '');
-}
-
-function copyDecodeResult(){
-  if(!decodedText){ alert('还没有可复制的识别结果'); return; }
-  navigator.clipboard.writeText(decodedText).then(()=>alert('已复制')).catch(()=>alert('复制失败'));
-}
-
-function goEncodeFromDecode(){
-  if(!decodedText){ alert('请先识别出二维码内容'); return; }
-  document.getElementById('encodeText').value = decodedText;
-  switchTab('encode');
-  generateQR();
-}
-
-/* ===== 生成 ===== */
-function generateQR(){
-  const text = document.getElementById('encodeText').value.trim();
-  const box = document.getElementById('encodeResult');
-  if(!text){
-    box.style.display='block'; box.className='result err';
-    box.innerHTML='请输入内容后再生成'; return;
-  }
-  const size = parseInt(document.getElementById('qrSize').value,10)||320;
-  const level = document.getElementById('qrLevel').value;
-  const qrImg = document.getElementById('qrImg');
-  QRCode.toDataURL(text, {width:size, margin:2, errorCorrectionLevel:level, color:{dark:'#000000',light:'#ffffff'}},
-    (err, url)=>{
-      if(err){
-        box.style.display='block'; box.className='result err';
-        box.innerHTML='生成失败：'+err.message; return;
-      }
-      qrImg.src = url;
-      document.getElementById('qrBox').style.display='block';
-      box.style.display='none';
-    });
-}
-
-function downloadQR(){
-  const img = document.getElementById('qrImg');
-  if(!img.src){ alert('请先生成二维码'); return; }
-  const a = document.createElement('a');
-  a.href = img.src; a.download = 'qrcode.png'; a.click();
-}
-
-function escapeHtml(s){
-  return s.replace(/[&<>"]'/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
+$('pdf').addEventListener('click',()=>{
+ if(!matrix)return;
+ const svg=buildSvg(matrix,currentSize());
+ const w=window.open('','_blank');if(!w){alert('浏览器拦截了弹出窗口，请允许本站打开新窗口后重试。');return}
+ w.document.write('<!doctype html><html><head><title>QR Vector PDF</title><style>@page{size:auto;margin:15mm}body{margin:0;display:grid;place-items:center;min-height:90vh}svg{width:min(180mm,90vw);height:auto}</style></head><body>'+svg+'</body></html>');
+ w.document.close();w.onload=()=>w.print();
+});
+$('copy').addEventListener('click',async()=>{const t=$('payload').value;if(!t){status('warn','当前没有可复制的内容。');return}try{await navigator.clipboard.writeText(t);status('ok','二维码内容已复制。')}catch(e){$('payload').select();status('warn','浏览器不允许自动复制，请使用 Ctrl+C / ⌘C。')}});
+$('clear').addEventListener('click',()=>{matrix=null;qrText='';file.value='';$('payload').value='';$('preview').style.display='none';$('filemeta').textContent='';$('result').innerHTML='<div class="empty">▦<br>重建后将在这里显示矢量二维码预览</div>';$('dimensions').textContent='等待生成';$('version').textContent='—';['svg','eps','pdf'].forEach(id=>$(id).disabled=true);$('decodeStatus').style.display='none'});
 </script>
 </body>
 </html>
