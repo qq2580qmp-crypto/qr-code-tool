@@ -56,7 +56,6 @@ let matrix=null, qrText='';
 function checkLibraries(){
  const missing=[];
  if(typeof jsQR!=='function')missing.push('二维码识别库 jsQR.js');
- if(typeof ZXing==='undefined'||typeof ZXing.BrowserQRCodeReader!=='function')missing.push('备用识别库 ZXing');
  if(typeof QRCode==='undefined'||typeof QRCode.create!=='function')missing.push('二维码生成库 QRCode');
  if(missing.length){
   status('error','工具组件没有加载成功：'+missing.join('、')+'。请确认文件完整，并保持网络连接后刷新页面。');
