@@ -120,39 +120,57 @@ function renderMatrix(){
 
 // 对原图做黑色图案轮廓矢量化：不重新编码二维码，保留圆角模块和中心图案的像素轮廓。
 // 适用于白底深色二维码图片；白色背景会变透明。
-function traceOriginalImage(){
+async function traceOriginalImage(){
  const img=$('source');
  if(!img.complete||!img.naturalWidth){status('warn','请先上传二维码图片。');return}
- const scale=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight));
+ const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
  const w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale));
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
  const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,w,h);
- const data=ctx.getImageData(0,0,w,h).data,hist=new Uint32Array(256);let total=w*h;
- const lum=new Uint8Array(total);
- for(let i=0,p=0;i<total;i++,p+=4){const v=Math.round((data[p]*299+data[p+1]*587+data[p+2]*114)/1000);lum[i]=v;hist[v]++}
+ const rgba=ctx.getImageData(0,0,w,h).data,total=w*h;
+ const gray=new Uint8Array(total),hist=new Uint32Array(256);
+ for(let i=0,p=0;i<total;i++,p+=4){const v=Math.round((rgba[p]*299+rgba[p+1]*587+rgba[p+2]*114)/1000);gray[i]=v;hist[v]++}
  let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];
  let sumB=0,wB=0,best=-1,threshold=150;
  for(let i=0;i<256;i++){wB+=hist[i];if(!wB)continue;const wF=total-wB;if(!wF)break;sumB+=i*hist[i];const d=sumB/wB-(sum-sumB)/wF,score=wB*wF*d*d;if(score>best){best=score;threshold=i}}
- threshold=Math.max(80,Math.min(220,threshold));
- let minX=w,minY=h,maxX=-1,maxY=-1;
- for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(lum[y*w+x]<threshold){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y}
- if(maxX<minX||maxY<minY){status('error','没有检测到足够明显的深色二维码图案。请使用白底深色图案的原始二维码图片。');return}
- // Include a small safety margin, then encode contiguous dark runs as vector rectangles.
- const pad=2;minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(w-1,maxX+pad);maxY=Math.min(h-1,maxY+pad);
- let path='';
- for(let y=minY;y<=maxY;y++){
-  let x=minX;
-  while(x<=maxX){while(x<=maxX&&lum[y*w+x]>=threshold)x++;if(x>maxX)break;const start=x;while(x<=maxX&&lum[y*w+x]<threshold)x++;path+='M'+start+' '+y+'h'+(x-start)+'v1h-'+(x-start)+'z';}
+ threshold=Math.max(40,Math.min(220,threshold));
+ const mask=new Uint8Array(total);let minX=w,minY=h,maxX=-1,maxY=-1,dark=0;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(gray[i]<threshold){mask[i]=1;dark++;if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y}}
+ if(maxX<minX||maxY<minY){status('error','没有检测到深色图案，无法提取。');return}
+ const bw=maxX-minX+1,bh=maxY-minY+1,ratio=dark/(bw*bh);
+ if(bw<80||bh<80||ratio<.025||ratio>.82){status('error','图案区域不符合二维码图形特征，已停止导出，避免把页面文字或背景误当成二维码。请上传裁切后的二维码原图。');return}
+ // Convert the thresholded source mask into merged vector rectangles. This preserves
+ // the sampled black-pixel silhouette (including rounded modules and finder marks).
+ const active=new Map(),rects=[];
+ for(let y=minY;y<=maxY+1;y++){
+  const runs=[];let x=minX;
+  while(x<=maxX){while(x<=maxX&&!mask[y*w+x])x++;if(x>maxX)break;const x0=x;while(x<=maxX&&mask[y*w+x])x++;runs.push(x0+','+(x-x0))}
+  const next=new Set(runs);
+  for(const [key,r] of active){if(!next.has(key)){rects.push(r);active.delete(key)}}
+  for(const key of runs){if(active.has(key))active.get(key).h++;else{const parts=key.split(',').map(Number);active.set(key,{x:parts[0],y,w:parts[1],h:1})}}
  }
- const vw=maxX-minX+1,vh=maxY-minY+1;
- // Translate paths into the cropped viewBox so the exported SVG has a transparent background.
- rawSvg='<svg xmlns="http://www.w3.org/2000/svg" width="'+vw+'" height="'+vh+'" viewBox="'+minX+' '+minY+' '+vw+' '+vh+'" shape-rendering="crispEdges"><path d="'+path+'" fill="#000"/></svg>';
- matrix=null;
- $('result').innerHTML=rawSvg;
- $('dimensions').textContent=vw+' × '+vh+' px · 原图轮廓描摹';
- $('version').textContent='保留圆角/Logo外观 · 透明背景';
- $('svg').disabled=false;$('eps').disabled=true;$('pdf').disabled=false;
- status('ok','已按原图深色轮廓生成透明背景 SVG。此方法保留图案外观，不等于恢复二维码内部编码；请用手机扫码验证。白底深色图案效果最佳。');
+ for(const r of active.values())rects.push(r);
+ const vbw=bw,vbh=bh;
+ const shapes=rects.map(r=>'M'+(r.x-minX)+' '+(r.y-minY)+'h'+r.w+'v'+r.h+'h-'+r.w+'z').join('');
+ const candidate='<svg xmlns="http://www.w3.org/2000/svg" width="'+vbw+'" height="'+vbh+'" viewBox="0 0 '+vbw+' '+vbh+'" shape-rendering="crispEdges"><path d="'+shapes+'" fill="#000"/></svg>';
+ status('warn','正在验证 SVG 与原图的黑色像素轮廓……');
+ try{
+  const blob=new Blob([candidate],{type:'image/svg+xml'}),url=URL.createObjectURL(blob),svgImg=new Image();
+  await new Promise((resolve,reject)=>{svgImg.onload=resolve;svgImg.onerror=reject;svgImg.src=url});
+  const check=document.createElement('canvas');check.width=bw;check.height=bh;
+  const cc=check.getContext('2d',{willReadFrequently:true});cc.drawImage(svgImg,0,0,bw,bh);
+  const out=cc.getImageData(0,0,bw,bh).data;let same=0,compared=0;
+  for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){const src=mask[(y+minY)*w+x+minX]===1;const p=(y*bw+x)*4;const dst=out[p+3]>0&&out[p]<128;if(src===dst)same++;compared++}
+  URL.revokeObjectURL(url);
+  const accuracy=same/compared;
+  if(accuracy<.999){status('error','SVG 轮廓回渲染比对未达标（'+(accuracy*100).toFixed(3)+'%），已阻止导出。');return}
+  rawSvg=candidate;matrix=null;
+  $('result').innerHTML=rawSvg;
+  $('dimensions').textContent=bw+' × '+bh+' px · 轮廓矢量化';
+  $('version').textContent='黑色像素轮廓比对 '+(accuracy*100).toFixed(3)+'%';
+  $('svg').disabled=false;$('eps').disabled=true;$('pdf').disabled=false;
+  status('ok','轮廓提取及 SVG 回渲染比对通过：'+same+'/'+compared+' 像素一致。白色区域已透明化。注意：这是图像轮廓矢量化，不代表二维码数据可扫码；请另行扫码验证。');
+ }catch(err){status('error','SVG 回渲染验证失败，已阻止导出：'+err.message)}
 }
 function buildSvg(m,size){
  const n=m.size,quiet=4,total=n+quiet*2;
