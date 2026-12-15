@@ -136,7 +136,7 @@ function rebuild(){
 function currentSize(){return Math.max(128,Math.min(4096,Number($('size').value)||1024))}
 $('rebuild').addEventListener('click',rebuild);
 $('level').addEventListener('change',()=>{if(qrText){matrix=null;rebuild()}});
-$('size').addEventListener('change',()=>{if(qrText)rebuild()});
+$('size').addEventListener('change',()=>{if(matrix)renderMatrix()});
 $('svg').addEventListener('click',()=>{if(matrix)download('qr-vector.svg',buildSvg(matrix,currentSize()),'image/svg+xml;charset=utf-8')});
 $('eps').addEventListener('click',()=>{
  if(!matrix)return;
