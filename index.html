@@ -36,7 +36,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width
 <section class="panel">
 <h2>02 / 矢量预览与导出</h2><p class="sub">放大不失真，适合设计软件和印刷流程。</p>
 <div class="result" id="result"><div class="empty">▦<br>重建后将在这里显示矢量二维码预览</div></div>
-<div class="result-info"><span id="dimensions">等待生成</span><span id="version">—</span></div>
+<div class="result-info"><span id="dimensions">等待生成</span><span id="version">—</span></div><div class="note" id="verifyStatus" role="status">等待二次解码验证</div>
 <div class="controls">
 <div class="field"><label for="size">导出尺寸（px）</label><input id="size" type="number" min="128" max="4096" step="128" value="1024"></div>
 <div class="field"><label for="level">容错等级</label><select id="level"><option value="L">L · 低</option><option value="M" selected>M · 中</option><option value="Q">Q · 较高</option><option value="H">H · 高</option></select></div>
@@ -138,6 +138,25 @@ function buildSvg(m,size){
  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+size+'" height="'+size+'" viewBox="0 0 '+total+' '+total+'" shape-rendering="crispEdges"><rect width="'+total+'" height="'+total+'" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>';
 }
 function download(name,content,type){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+async function verifyRenderedQr(expected){
+ const badge=$('verifyStatus');badge.className='note';badge.textContent='正在将 SVG 重新渲染并进行第二次解码…';
+ try{
+  const svg=buildSvg(matrix,currentSize());
+  const blob=new Blob([svg],{type:'image/svg+xml'});
+  const url=URL.createObjectURL(blob);
+  try{
+   const img=new Image();
+   await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('SVG 渲染失败'));img.src=url});
+   const canvas=document.createElement('canvas');const side= Math.min(1600,Math.max(600,currentSize()));canvas.width=side;canvas.height=side;
+   const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,side,side);ctx.drawImage(img,0,0,side,side);
+   const data=ctx.getImageData(0,0,side,side);
+   const decoded=jsQR(data.data,data.width,data.height,{inversionAttempts:'attemptBoth'});
+   if(!decoded){badge.className='note';badge.textContent='二次验证失败：SVG 已渲染，但解码器未能读出二维码。请勿将此文件视为验证通过。';return}
+   if(decoded.data===expected){badge.className='note';badge.textContent='二次验证通过：SVG 渲染后再次解码，内容与首次解码逐字一致。';}
+   else{badge.className='note';badge.textContent='二次验证失败：第二次解码内容与首次内容不一致，请勿使用此导出文件。';}
+  }finally{URL.revokeObjectURL(url)}
+ }catch(e){badge.className='note';badge.textContent='二次验证失败：'+e.message}
+}
 function rebuild(){
  const text=$('payload').value.trim();if(!text){status('warn','请先上传并识别二维码，或手动输入二维码内容。');return}
  try{
@@ -145,7 +164,7 @@ function rebuild(){
   const size=Math.max(128,Math.min(4096,Number($('size').value)||1024));
   if(!matrix.recovered){const generated=matrix;matrix={size:generated.modules.size,get:(x,y)=>generated.modules.get(x,y),version:generated.version};}
   renderMatrix();
-  status('ok','矢量二维码已重建。建议使用手机扫码验证后再用于印刷或发布。');
+  status('ok','已按输入内容重建标准二维码。正在进行 SVG 二次解码验证。');verifyRenderedQr(text);
  }catch(e){matrix=null;status('error','重建失败：'+e.message+'。内容可能过长或包含不支持的数据。')}
 }
 function currentSize(){return Math.max(128,Math.min(4096,Number($('size').value)||1024))}
@@ -170,7 +189,7 @@ $('pdf').addEventListener('click',()=>{
  w.document.close();w.onload=()=>w.print();
 });
 $('copy').addEventListener('click',async()=>{const t=$('payload').value;if(!t){status('warn','当前没有可复制的内容。');return}try{await navigator.clipboard.writeText(t);status('ok','二维码内容已复制。')}catch(e){$('payload').select();status('warn','浏览器不允许自动复制，请使用 Ctrl+C / ⌘C。')}});
-$('clear').addEventListener('click',()=>{matrix=null;qrText='';file.value='';$('payload').value='';$('preview').style.display='none';$('filemeta').textContent='';$('result').innerHTML='<div class="empty">▦<br>重建后将在这里显示矢量二维码预览</div>';$('dimensions').textContent='等待生成';$('version').textContent='—';['svg','eps','pdf'].forEach(id=>$(id).disabled=true);$('decodeStatus').style.display='none'});
+$('clear').addEventListener('click',()=>{matrix=null;qrText='';file.value='';$('payload').value='';$('preview').style.display='none';$('filemeta').textContent='';$('result').innerHTML='<div class="empty">▦<br>重建后将在这里显示矢量二维码预览</div>';$('dimensions').textContent='等待生成';$('version').textContent='—';['svg','eps','pdf'].forEach(id=>$(id).disabled=true);$('decodeStatus').style.display='none';$('verifyStatus').textContent='等待二次解码验证'});
 </script>
 </body>
 </html>
