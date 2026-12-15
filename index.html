@@ -21,7 +21,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width
 <body>
 <div class="shell">
 <header class="top"><div class="brand"><div class="mark">▦</div>QR Vector Studio</div><div class="pill">本地处理 · 无需上传</div></header>
-<section class="hero"><div class="eyebrow">SCAN · REBUILD · EXPORT</div><h1>让二维码，变成<span>可编辑的矢量图</span></h1><p>上传二维码图片，识别其中的内容并重建为清晰的矢量码。适用于海报、印刷、包装与设计排版。</p></section>
+<section class="hero"><div class="eyebrow">SCAN · REBUILD · EXPORT</div><h1>让二维码，变成<span>可编辑的矢量图</span></h1><p>上传二维码图片，利用二维码纠错能力读取内容，再重建为标准二维码并导出 SVG、EPS、PDF。</p></section>
 <main class="layout">
 <section class="panel">
 <h2>01 / 上传并识别</h2><p class="sub">支持 PNG、JPG、WEBP 图片；建议使用清晰、完整的二维码。</p>
@@ -29,9 +29,9 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width
 <div class="preview" id="preview"><img id="source" alt="上传的二维码图片"></div>
 <div class="status" id="decodeStatus" role="status"></div>
 <div class="field"><label for="payload">识别内容（也可以手动粘贴或修改）</label><textarea id="payload" placeholder="识别成功后，二维码内容会显示在这里；也可以直接输入网址或文本生成矢量码。"></textarea></div>
-<div class="actions"><button class="btn primary" id="rebuild">重建标准二维码</button><button class="btn" id="trace">保留原图外观并矢量化</button><button class="btn" id="copy">复制内容</button><button class="btn" id="clear">清空</button></div>
-<div class="note" style="margin-top:12px"><strong>需要更可靠的原图模块提取？</strong><br>当前页面的标准重建与轮廓描摹不等同于原始模块矩阵提取。请使用已整理的 PhoenixQR 独立提取流程：<a href="https://github.com/Yamonov/PhoenixQR" target="_blank" rel="noopener" style="color:#6ee7df">打开 PhoenixQR 引擎与本地运行说明</a>。</div>
-<div class="note">新增：圆角模块、微信中心 Logo、装饰型二维码可尝试“保留原图外观并矢量化”。此模式按原图明暗轮廓描摹，不依赖先解码二维码；建议上传单独的二维码图片（白底、深色图案），不要上传包含软件界面的截图。</div>
+<div class="actions"><button class="btn primary" id="rebuild">纠错解码并重建</button><button class="btn" id="copy">复制内容</button><button class="btn" id="clear">清空</button></div>
+<div class="note" style="margin-top:12px"><strong>关于二维码纠错与重建</strong><br>本模式先由 jsQR 解码器读取二维码数据（解码阶段包含 QR 纠错），再用标准 QR 编码器生成新矩阵。它不是对损坏模块逐格修补，也不保证保留原二维码的版本、掩模和模块排布。</div>
+<div class="note">识别失败时会尝试灰度、阈值和旋转预处理；如果仍无法解码，请更换清晰完整的二维码图片。微信、小程序、抖音等专用码不一定属于标准 QR Code。</div>
 </section>
 <section class="panel">
 <h2>02 / 矢量预览与导出</h2><p class="sub">放大不失真，适合设计软件和印刷流程。</p>
@@ -43,15 +43,15 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width
 </div>
 <div class="formats"><span class="format active">SVG · 矢量</span><span class="format">EPS · PostScript</span><span class="format">PDF · 打印</span></div>
 <div class="actions"><button class="btn primary" id="svg" disabled>下载 SVG</button><button class="btn" id="eps" disabled>下载 EPS</button><button class="btn" id="pdf" disabled>打印 / 保存 PDF</button></div>
-<div class="steps"><div class="step"><span class="num">1</span><div><b>识别二维码内容</b>从图片中读取可解码的数据。</div></div><div class="step"><span class="num">2</span><div><b>重建标准二维码矩阵</b>根据内容重新生成二维码模块。</div></div><div class="step"><span class="num">3</span><div><b>导出矢量文件</b>下载 SVG / EPS，或通过打印对话框保存 PDF。</div></div></div>
-<div class="note">重建是根据解码内容重新编码，并非对原图逐像素描摹。原始码型、版本、掩模或特殊品牌样式可能发生变化；导出前请务必用手机重新扫码验证。</div>
+<div class="steps"><div class="step"><span class="num">1</span><div><b>识别二维码内容</b>使用 QR 解码器读取数据；成功解码意味着纠错校验通过。</div></div><div class="step"><span class="num">2</span><div><b>重建标准二维码矩阵</b>将解码内容编码为新的标准 QR 模块矩阵。</div></div><div class="step"><span class="num">3</span><div><b>导出矢量文件</b>下载 SVG / EPS，或通过打印对话框保存 PDF。</div></div></div>
+<div class="note">纠错发生在解码阶段；本工具随后按解码内容重新编码。新二维码可能与原图的版本、掩模、模块布局不同，也不会保留原图的圆角模块或中心 Logo。它不声称逐格修复并还原原始矩阵。导出后请务必用手机重新扫码验证。</div>
 </section>
 </main>
 <footer class="footer">QR Vector Studio · 所有识别与生成均在浏览器本地完成</footer>
 </div>
 <script>
 const $=id=>document.getElementById(id);
-let matrix=null, qrText='', rawSvg=null;
+let matrix=null, qrText='';
 const drop=$('drop'),file=$('file');
 drop.addEventListener('click',()=>file.click());
 ['dragenter','dragover'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.add('over')}));
@@ -73,41 +73,54 @@ function loadImage(f){
   const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,c.width,c.height);
   try{
    const data=ctx.getImageData(0,0,c.width,c.height);
-   const code=jsQR(data.data,data.width,data.height,{inversionAttempts:'attemptBoth'});
+   const decoded=decodeWithPreprocessing(c);
+   const code=decoded&&decoded.code;
    if(code&&code.data){
-    $('payload').value=code.data;qrText=code.data;
-    const recovered=tryRecoverModules(data,code.location);
-    if(recovered){matrix=recovered;renderMatrix();status('ok','识别成功，并从原图中提取了二维码模块矩阵。请扫码验证后再导出。')}
-    else{matrix=null;status('warn','已识别二维码内容，但未能可靠提取原始模块矩阵。你仍可点击“重建矢量二维码”按内容重新生成。')}
-   }else status('warn','暂未识别到标准二维码。请尝试更清晰、无遮挡的图片，或手动将二维码内容粘贴到下方输入框。专用小程序码/抖音码可能无法由通用解码器识别。');
+    $('payload').value=code.data;qrText=code.data;matrix=null;
+    rebuild();
+    status('ok','二维码解码成功（解码器已执行 QR 纠错校验）。已按解码内容重建标准二维码。预处理：'+decoded.method+'。新矩阵不保证与原图逐格一致，请扫码验证。');
+   }else status('warn','多轮预处理后仍未能解码。请上传更清晰、完整、无遮挡的标准 QR 图片；专用小程序码、抖音码或非 QR 格式可能不受支持。');
   }catch(err){status('error','图片读取失败：'+err.message)}
  };
  img.onerror=()=>status('error','图片加载失败，请换一张图片重试。');
  img.src=URL.createObjectURL(f);
 }
-// Best-effort sampling of the original QR module grid using jsQR's detected corners.
-function tryRecoverModules(imageData,loc){
- if(!loc||!loc.topLeftCorner||!loc.topRightCorner||!loc.bottomRightCorner||!loc.bottomLeftCorner)return null;
- const pts=[loc.topLeftCorner,loc.topRightCorner,loc.bottomRightCorner,loc.bottomLeftCorner],w=imageData.width,hg=imageData.height;
- const gray=new Uint8Array(w*hg),hist=new Uint32Array(256);
- for(let i=0,j=0;i<gray.length;i++,j+=4){const v=(imageData.data[j]*299+imageData.data[j+1]*587+imageData.data[j+2]*114)/1000;gray[i]=v;hist[Math.round(v)]++}
- let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sb=0,wb=0,best=-1,t=128;
- for(let i=0;i<256;i++){wb+=hist[i];if(!wb)continue;const wf=gray.length-wb;if(!wf)break;sb+=i*hist[i];const d=sb/wb-(sum-sb)/wf,v=wb*wf*d*d;if(v>best){best=v;t=i}}
- const solve=(a,b)=>{for(let i=0;i<8;i++){let p=i;for(let r=i+1;r<8;r++)if(Math.abs(a[r][i])>Math.abs(a[p][i]))p=r;if(Math.abs(a[p][i])<1e-9)return null;[a[i],a[p]]=[a[p],a[i]];[b[i],b[p]]=[b[p],b[i]];let z=a[i][i];for(let c=i;c<8;c++)a[i][c]/=z;b[i]/=z;for(let r=0;r<8;r++)if(r!==i){z=a[r][i];for(let c=i;c<8;c++)a[r][c]-=z*a[i][c];b[r]-=z*b[i]}}return b};
- let chosen=null,bestScore=0;
- for(let n=21;n<=177;n+=4){
-  const A=[],B=[],src=[[0,0],[n,0],[n,n],[0,n]];
-  for(let i=0;i<4;i++){const [x,y]=src[i],p=pts[i];A.push([x,y,1,0,0,0,-x*p.x,-y*p.x]);B.push(p.x);A.push([0,0,0,x,y,1,-x*p.y,-y*p.y]);B.push(p.y)}
-  const H=solve(A,B);if(!H)continue;
-  const map=(x,y)=>{const z=H[6]*x+H[7]*y+1;return [(H[0]*x+H[1]*y+H[2])/z,(H[3]*x+H[4]*y+H[5])/z]};
-  const sample=(x,y)=>{const p=map(x+.5,y+.5),ix=Math.round(p[0]),iy=Math.round(p[1]);return ix<0||iy<0||ix>=w||iy>=hg?null:gray[iy*w+ix]<=t};
-  let hit=0,count=0;
-  for(const [ox,oy] of [[0,0],[n-7,0],[0,n-7]])for(let y=0;y<7;y++)for(let x=0;x<7;x++){const v=sample(ox+x,oy+y);if(v===null)continue;const e=x===0||x===6||y===0||y===6||(x>=2&&x<=4&&y>=2&&y<=4);if(v===e)hit++;count++}
-  for(let i=8;i<n-8;i++)for(const [x,y] of [[i,6],[6,i]]){const v=sample(x,y);if(v!==null){if(v===(i%2===0))hit++;count++}}
-  const score=count?hit/count:0;
-  if(score>bestScore){bestScore=score;const bits=new Uint8Array(n*n);for(let y=0;y<n;y++)for(let x=0;x<n;x++)bits[y*n+x]=sample(x,y)?1:0;chosen={size:n,get:(x,y)=>!!bits[y*n+x],recovered:true,score}}
+// 多轮图像预处理后解码。QR 的 Reed-Solomon 纠错由 jsQR 解码器在解码阶段执行。
+function decodeWithPreprocessing(sourceCanvas){
+ const attempts=[];
+ const run=(canvas,label)=>{
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  const image=ctx.getImageData(0,0,canvas.width,canvas.height);
+  const result=jsQR(image.data,image.width,image.height,{inversionAttempts:'attemptBoth'});
+  if(result&&result.data)return {code:result,method:label};
+  return null;
+ };
+ let hit=run(sourceCanvas,'原图');if(hit)return hit;
+ const w=sourceCanvas.width,h=sourceCanvas.height;
+ for(const angle of [90,180,270]){
+  const c=document.createElement('canvas');
+  c.width=(angle%180)?h:w;c.height=(angle%180)?w:h;
+  const x=c.getContext('2d',{willReadFrequently:true});
+  x.translate(c.width/2,c.height/2);x.rotate(angle*Math.PI/180);
+  x.drawImage(sourceCanvas,-w/2,-h/2);
+  hit=run(c,'旋转 '+angle+'°');if(hit)return hit;
  }
- return bestScore>=.88?chosen:null;
+ const scale=Math.min(3,Math.max(1,Math.ceil(1000/Math.max(w,h))));
+ const up=document.createElement('canvas');up.width=w*scale;up.height=h*scale;
+ const ux=up.getContext('2d',{willReadFrequently:true});ux.imageSmoothingEnabled=true;ux.imageSmoothingQuality='high';ux.drawImage(sourceCanvas,0,0,up.width,up.height);
+ hit=run(up,'放大 '+scale+' 倍');if(hit)return hit;
+ const src=ux.getImageData(0,0,up.width,up.height);
+ for(const threshold of [96,128,160,192]){
+  const c=document.createElement('canvas');c.width=up.width;c.height=up.height;
+  const cx=c.getContext('2d',{willReadFrequently:true}),out=cx.createImageData(c.width,c.height);
+  for(let i=0;i<src.data.length;i+=4){
+   const gray=Math.round(.299*src.data[i]+.587*src.data[i+1]+.114*src.data[i+2]);
+   const v=gray<threshold?0:255;out.data[i]=out.data[i+1]=out.data[i+2]=v;out.data[i+3]=255;
+  }
+  cx.putImageData(out,0,0);
+  hit=run(c,'放大后阈值 '+threshold);if(hit)return hit;
+ }
+ return null;
 }
 function renderMatrix(){
  rawSvg=null;
@@ -115,64 +128,10 @@ function renderMatrix(){
  const size=Math.max(128,Math.min(4096,Number($('size').value)||1024));
  $('result').innerHTML=buildSvg(matrix,size);
  $('dimensions').textContent=matrix.size+' × '+matrix.size+' 模块';
- $('version').textContent=matrix.recovered?'原图模块提取 · 置信度 '+Math.round(matrix.score*100)+'%':'重建二维码';
+ $('version').textContent='纠错解码后标准重建';
  ['svg','eps','pdf'].forEach(id=>$(id).disabled=false);
 }
 
-// 对原图做黑色图案轮廓矢量化：不重新编码二维码，保留圆角模块和中心图案的像素轮廓。
-// 适用于白底深色二维码图片；白色背景会变透明。
-async function traceOriginalImage(){
- const img=$('source');
- if(!img.complete||!img.naturalWidth){status('warn','请先上传二维码图片。');return}
- const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
- const w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale));
- const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
- const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,w,h);
- const rgba=ctx.getImageData(0,0,w,h).data,total=w*h;
- const gray=new Uint8Array(total),hist=new Uint32Array(256);
- for(let i=0,p=0;i<total;i++,p+=4){const v=Math.round((rgba[p]*299+rgba[p+1]*587+rgba[p+2]*114)/1000);gray[i]=v;hist[v]++}
- let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];
- let sumB=0,wB=0,best=-1,threshold=150;
- for(let i=0;i<256;i++){wB+=hist[i];if(!wB)continue;const wF=total-wB;if(!wF)break;sumB+=i*hist[i];const d=sumB/wB-(sum-sumB)/wF,score=wB*wF*d*d;if(score>best){best=score;threshold=i}}
- threshold=Math.max(40,Math.min(220,threshold));
- const mask=new Uint8Array(total);let minX=w,minY=h,maxX=-1,maxY=-1,dark=0;
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(gray[i]<threshold){mask[i]=1;dark++;if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y}}
- if(maxX<minX||maxY<minY){status('error','没有检测到深色图案，无法提取。');return}
- const bw=maxX-minX+1,bh=maxY-minY+1,ratio=dark/(bw*bh);
- if(bw<80||bh<80||ratio<.025||ratio>.82){status('error','图案区域不符合二维码图形特征，已停止导出，避免把页面文字或背景误当成二维码。请上传裁切后的二维码原图。');return}
- // Convert the thresholded source mask into merged vector rectangles. This preserves
- // the sampled black-pixel silhouette (including rounded modules and finder marks).
- const active=new Map(),rects=[];
- for(let y=minY;y<=maxY+1;y++){
-  const runs=[];let x=minX;
-  while(x<=maxX){while(x<=maxX&&!mask[y*w+x])x++;if(x>maxX)break;const x0=x;while(x<=maxX&&mask[y*w+x])x++;runs.push(x0+','+(x-x0))}
-  const next=new Set(runs);
-  for(const [key,r] of active){if(!next.has(key)){rects.push(r);active.delete(key)}}
-  for(const key of runs){if(active.has(key))active.get(key).h++;else{const parts=key.split(',').map(Number);active.set(key,{x:parts[0],y,w:parts[1],h:1})}}
- }
- for(const r of active.values())rects.push(r);
- const vbw=bw,vbh=bh;
- const shapes=rects.map(r=>'M'+(r.x-minX)+' '+(r.y-minY)+'h'+r.w+'v'+r.h+'h-'+r.w+'z').join('');
- const candidate='<svg xmlns="http://www.w3.org/2000/svg" width="'+vbw+'" height="'+vbh+'" viewBox="0 0 '+vbw+' '+vbh+'" shape-rendering="crispEdges"><path d="'+shapes+'" fill="#000"/></svg>';
- status('warn','正在验证 SVG 与原图的黑色像素轮廓……');
- try{
-  const blob=new Blob([candidate],{type:'image/svg+xml'}),url=URL.createObjectURL(blob),svgImg=new Image();
-  await new Promise((resolve,reject)=>{svgImg.onload=resolve;svgImg.onerror=reject;svgImg.src=url});
-  const check=document.createElement('canvas');check.width=bw;check.height=bh;
-  const cc=check.getContext('2d',{willReadFrequently:true});cc.drawImage(svgImg,0,0,bw,bh);
-  const out=cc.getImageData(0,0,bw,bh).data;let same=0,compared=0;
-  for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){const src=mask[(y+minY)*w+x+minX]===1;const p=(y*bw+x)*4;const dst=out[p+3]>0&&out[p]<128;if(src===dst)same++;compared++}
-  URL.revokeObjectURL(url);
-  const accuracy=same/compared;
-  if(accuracy<.999){status('error','SVG 轮廓回渲染比对未达标（'+(accuracy*100).toFixed(3)+'%），已阻止导出。');return}
-  rawSvg=candidate;matrix=null;
-  $('result').innerHTML=rawSvg;
-  $('dimensions').textContent=bw+' × '+bh+' px · 轮廓矢量化';
-  $('version').textContent='黑色像素轮廓比对 '+(accuracy*100).toFixed(3)+'%';
-  $('svg').disabled=false;$('eps').disabled=true;$('pdf').disabled=false;
-  status('ok','轮廓提取及 SVG 回渲染比对通过：'+same+'/'+compared+' 像素一致。白色区域已透明化。注意：这是图像轮廓矢量化，不代表二维码数据可扫码；请另行扫码验证。');
- }catch(err){status('error','SVG 回渲染验证失败，已阻止导出：'+err.message)}
-}
 function buildSvg(m,size){
  const n=m.size,quiet=4,total=n+quiet*2;
  let d='';
@@ -192,10 +151,10 @@ function rebuild(){
 }
 function currentSize(){return Math.max(128,Math.min(4096,Number($('size').value)||1024))}
 $('rebuild').addEventListener('click',rebuild);
-$('trace').addEventListener('click',traceOriginalImage);
+
 $('level').addEventListener('change',()=>{if(qrText){matrix=null;rebuild()}});
 $('size').addEventListener('change',()=>{if(matrix)renderMatrix()});
-$('svg').addEventListener('click',()=>{if(rawSvg)download('qr-original-look.svg',rawSvg,'image/svg+xml;charset=utf-8');else if(matrix)download('qr-vector.svg',buildSvg(matrix,currentSize()),'image/svg+xml;charset=utf-8')});
+$('svg').addEventListener('click',()=>{if(matrix)download('qr-vector.svg',buildSvg(matrix,currentSize()),'image/svg+xml;charset=utf-8')});
 $('eps').addEventListener('click',()=>{
  if(!matrix)return;
  const n=matrix.size,q=4,total=n+q*2,s=currentSize(),scale=s/total;
@@ -212,7 +171,7 @@ $('pdf').addEventListener('click',()=>{
  w.document.close();w.onload=()=>w.print();
 });
 $('copy').addEventListener('click',async()=>{const t=$('payload').value;if(!t){status('warn','当前没有可复制的内容。');return}try{await navigator.clipboard.writeText(t);status('ok','二维码内容已复制。')}catch(e){$('payload').select();status('warn','浏览器不允许自动复制，请使用 Ctrl+C / ⌘C。')}});
-$('clear').addEventListener('click',()=>{matrix=null;rawSvg=null;qrText='';file.value='';$('payload').value='';$('preview').style.display='none';$('filemeta').textContent='';$('result').innerHTML='<div class="empty">▦<br>重建后将在这里显示矢量二维码预览</div>';$('dimensions').textContent='等待生成';$('version').textContent='—';['svg','eps','pdf'].forEach(id=>$(id).disabled=true);$('decodeStatus').style.display='none'});
+$('clear').addEventListener('click',()=>{matrix=null;qrText='';file.value='';$('payload').value='';$('preview').style.display='none';$('filemeta').textContent='';$('result').innerHTML='<div class="empty">▦<br>重建后将在这里显示矢量二维码预览</div>';$('dimensions').textContent='等待生成';$('version').textContent='—';['svg','eps','pdf'].forEach(id=>$(id).disabled=true);$('decodeStatus').style.display='none'});
 </script>
 </body>
 </html>
