@@ -29,8 +29,8 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width
 <div class="preview" id="preview"><img id="source" alt="上传的二维码图片"></div>
 <div class="status" id="decodeStatus" role="status"></div>
 <div class="field"><label for="payload">识别内容（也可以手动粘贴或修改）</label><textarea id="payload" placeholder="识别成功后，二维码内容会显示在这里；也可以直接输入网址或文本生成矢量码。"></textarea></div>
-<div class="actions"><button class="btn primary" id="rebuild">重建矢量二维码</button><button class="btn" id="copy">复制内容</button><button class="btn" id="clear">清空</button></div>
-<div class="note">提示：微信小程序码、抖音码等专用码可能采用非标准结构或特殊加密规则，通用解码器不一定能识别。</div>
+<div class="actions"><button class="btn primary" id="rebuild">重建标准二维码</button><button class="btn" id="trace">保留原图外观并矢量化</button><button class="btn" id="copy">复制内容</button><button class="btn" id="clear">清空</button></div>
+<div class="note">新增：圆角模块、微信中心 Logo、装饰型二维码可尝试“保留原图外观并矢量化”。此模式按原图明暗轮廓描摹，不依赖先解码二维码；建议上传单独的二维码图片（白底、深色图案），不要上传包含软件界面的截图。</div>
 </section>
 <section class="panel">
 <h2>02 / 矢量预览与导出</h2><p class="sub">放大不失真，适合设计软件和印刷流程。</p>
@@ -50,7 +50,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width
 </div>
 <script>
 const $=id=>document.getElementById(id);
-let matrix=null, qrText='';
+let matrix=null, qrText='', rawSvg=null;
 const drop=$('drop'),file=$('file');
 drop.addEventListener('click',()=>file.click());
 ['dragenter','dragover'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.add('over')}));
@@ -109,12 +109,50 @@ function tryRecoverModules(imageData,loc){
  return bestScore>=.88?chosen:null;
 }
 function renderMatrix(){
+ rawSvg=null;
  if(!matrix)return;
  const size=Math.max(128,Math.min(4096,Number($('size').value)||1024));
  $('result').innerHTML=buildSvg(matrix,size);
  $('dimensions').textContent=matrix.size+' × '+matrix.size+' 模块';
  $('version').textContent=matrix.recovered?'原图模块提取 · 置信度 '+Math.round(matrix.score*100)+'%':'重建二维码';
  ['svg','eps','pdf'].forEach(id=>$(id).disabled=false);
+}
+
+// 对原图做黑色图案轮廓矢量化：不重新编码二维码，保留圆角模块和中心图案的像素轮廓。
+// 适用于白底深色二维码图片；白色背景会变透明。
+function traceOriginalImage(){
+ const img=$('source');
+ if(!img.complete||!img.naturalWidth){status('warn','请先上传二维码图片。');return}
+ const scale=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight));
+ const w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale));
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,w,h);
+ const data=ctx.getImageData(0,0,w,h).data,hist=new Uint32Array(256);let total=w*h;
+ const lum=new Uint8Array(total);
+ for(let i=0,p=0;i<total;i++,p+=4){const v=Math.round((data[p]*299+data[p+1]*587+data[p+2]*114)/1000);lum[i]=v;hist[v]++}
+ let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];
+ let sumB=0,wB=0,best=-1,threshold=150;
+ for(let i=0;i<256;i++){wB+=hist[i];if(!wB)continue;const wF=total-wB;if(!wF)break;sumB+=i*hist[i];const d=sumB/wB-(sum-sumB)/wF,score=wB*wF*d*d;if(score>best){best=score;threshold=i}}
+ threshold=Math.max(80,Math.min(220,threshold));
+ let minX=w,minY=h,maxX=-1,maxY=-1;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(lum[y*w+x]<threshold){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y}
+ if(maxX<minX||maxY<minY){status('error','没有检测到足够明显的深色二维码图案。请使用白底深色图案的原始二维码图片。');return}
+ // Include a small safety margin, then encode contiguous dark runs as vector rectangles.
+ const pad=2;minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(w-1,maxX+pad);maxY=Math.min(h-1,maxY+pad);
+ let path='';
+ for(let y=minY;y<=maxY;y++){
+  let x=minX;
+  while(x<=maxX){while(x<=maxX&&lum[y*w+x]>=threshold)x++;if(x>maxX)break;const start=x;while(x<=maxX&&lum[y*w+x]<threshold)x++;path+='M'+start+' '+y+'h'+(x-start)+'v1h-'+(x-start)+'z';}
+ }
+ const vw=maxX-minX+1,vh=maxY-minY+1;
+ // Translate paths into the cropped viewBox so the exported SVG has a transparent background.
+ rawSvg='<svg xmlns="http://www.w3.org/2000/svg" width="'+vw+'" height="'+vh+'" viewBox="'+minX+' '+minY+' '+vw+' '+vh+'" shape-rendering="crispEdges"><path d="'+path+'" fill="#000"/></svg>';
+ matrix=null;
+ $('result').innerHTML=rawSvg;
+ $('dimensions').textContent=vw+' × '+vh+' px · 原图轮廓描摹';
+ $('version').textContent='保留圆角/Logo外观 · 透明背景';
+ $('svg').disabled=false;$('eps').disabled=true;$('pdf').disabled=false;
+ status('ok','已按原图深色轮廓生成透明背景 SVG。此方法保留图案外观，不等于恢复二维码内部编码；请用手机扫码验证。白底深色图案效果最佳。');
 }
 function buildSvg(m,size){
  const n=m.size,quiet=4,total=n+quiet*2;
@@ -135,9 +173,10 @@ function rebuild(){
 }
 function currentSize(){return Math.max(128,Math.min(4096,Number($('size').value)||1024))}
 $('rebuild').addEventListener('click',rebuild);
+$('trace').addEventListener('click',traceOriginalImage);
 $('level').addEventListener('change',()=>{if(qrText){matrix=null;rebuild()}});
 $('size').addEventListener('change',()=>{if(matrix)renderMatrix()});
-$('svg').addEventListener('click',()=>{if(matrix)download('qr-vector.svg',buildSvg(matrix,currentSize()),'image/svg+xml;charset=utf-8')});
+$('svg').addEventListener('click',()=>{if(rawSvg)download('qr-original-look.svg',rawSvg,'image/svg+xml;charset=utf-8');else if(matrix)download('qr-vector.svg',buildSvg(matrix,currentSize()),'image/svg+xml;charset=utf-8')});
 $('eps').addEventListener('click',()=>{
  if(!matrix)return;
  const n=matrix.size,q=4,total=n+q*2,s=currentSize(),scale=s/total;
@@ -147,14 +186,14 @@ $('eps').addEventListener('click',()=>{
  download('qr-vector.eps',ps,'application/postscript');
 });
 $('pdf').addEventListener('click',()=>{
- if(!matrix)return;
- const svg=buildSvg(matrix,currentSize());
+ if(!matrix&&!rawSvg)return;
+ const svg=rawSvg||buildSvg(matrix,currentSize());
  const w=window.open('','_blank');if(!w){alert('浏览器拦截了弹出窗口，请允许本站打开新窗口后重试。');return}
  w.document.write('<!doctype html><html><head><title>QR Vector PDF</title><style>@page{size:auto;margin:15mm}body{margin:0;display:grid;place-items:center;min-height:90vh}svg{width:min(180mm,90vw);height:auto}</style></head><body>'+svg+'</body></html>');
  w.document.close();w.onload=()=>w.print();
 });
 $('copy').addEventListener('click',async()=>{const t=$('payload').value;if(!t){status('warn','当前没有可复制的内容。');return}try{await navigator.clipboard.writeText(t);status('ok','二维码内容已复制。')}catch(e){$('payload').select();status('warn','浏览器不允许自动复制，请使用 Ctrl+C / ⌘C。')}});
-$('clear').addEventListener('click',()=>{matrix=null;qrText='';file.value='';$('payload').value='';$('preview').style.display='none';$('filemeta').textContent='';$('result').innerHTML='<div class="empty">▦<br>重建后将在这里显示矢量二维码预览</div>';$('dimensions').textContent='等待生成';$('version').textContent='—';['svg','eps','pdf'].forEach(id=>$(id).disabled=true);$('decodeStatus').style.display='none'});
+$('clear').addEventListener('click',()=>{matrix=null;rawSvg=null;qrText='';file.value='';$('payload').value='';$('preview').style.display='none';$('filemeta').textContent='';$('result').innerHTML='<div class="empty">▦<br>重建后将在这里显示矢量二维码预览</div>';$('dimensions').textContent='等待生成';$('version').textContent='—';['svg','eps','pdf'].forEach(id=>$(id).disabled=true);$('decodeStatus').style.display='none'});
 </script>
 </body>
 </html>
