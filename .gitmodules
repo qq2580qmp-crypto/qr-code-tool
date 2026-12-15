@@ -1,0 +1,3 @@
+[submodule "phoenixqr"]
+	path = phoenixqr
+	url = https://github.com/Yamonov/PhoenixQR.git

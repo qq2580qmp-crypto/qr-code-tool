@@ -31,32 +31,29 @@
 依赖通过 CDN 加载，首次使用需要网络连接。
 
 
-## 精确原图模块提取：PhoenixQR 引擎
+## PhoenixQR 原图模块提取引擎（已加入子模块）
 
-当前 QR Vector Studio 的普通重建功能会重新编码内容，不能作为原图模块一致性的证明。需要从图片提取原始模块矩阵时，推荐先使用独立开源项目 [PhoenixQR](https://github.com/Yamonov/PhoenixQR)。
+本仓库通过 Git 子模块固定引用上游 PhoenixQR，不复制或改写其识别算法。PhoenixQR 从图像检测 QR 区域、透视校正并提取原图 cell/module matrix；可叠加显示并逐格手动修正。它不是“只解码内容再重新生成”。
 
-PhoenixQR 的实现特点：
-- 使用 OpenCV QRCodeDetector、浏览器 BarcodeDetector 和 jsQR 组合检测二维码区域；
-- 对图像进行透视校正，再从校正图提取模块矩阵；
-- 在校正预览上叠加模块，可逐格点击或拖动修正；
-- 支持 TIFF、PNG、SVG、PDF、EPS 导出。
+上游： https://github.com/Yamonov/PhoenixQR  
+固定版本：`d3a3d0b0d99b298f7c194d2be695514c816c8e62`  
+许可证：Apache-2.0（上游 LICENSE 与第三方 notices 随子模块提供）。
 
-### Windows 本地运行 PhoenixQR
-
-1. 下载 [PhoenixQR ZIP](https://github.com/Yamonov/PhoenixQR/archive/refs/heads/main.zip) 并解压。
-2. 在解压目录中进入 `docs` 文件夹。
-3. 在文件夹地址栏输入 `cmd` 并回车，打开命令提示符。
-4. 执行：
+### Windows 本地启动（必须递归克隆）
 
 ```powershell
+git clone --recurse-submodules https://github.com/qq2580qmp-crypto/qr-code-tool.git
+cd qr-code-tool\phoenixqr\docs
 py -m http.server 8000
 ```
 
-5. 浏览器打开 `http://127.0.0.1:8000/`，把二维码图片拖进去。
-6. 在校正预览中检查并按需手动修正模块，再导出 SVG/PDF/EPS。
+浏览器打开 `http://127.0.0.1:8000/`。把二维码原图拖入页面，在透视校正预览上检查格子叠加层，可点击/拖动修正后导出 SVG、PDF、EPS、PNG 或 TIFF。
 
-注意：不要双击 `index.html` 直接打开；WebAssembly 需要通过本地 HTTP 服务运行。
+如果之前已克隆主仓库，更新子模块：
 
-### 授权与边界
+```powershell
+git pull
+git submodule update --init --recursive
+```
 
-PhoenixQR 使用 Apache-2.0 许可证。本仓库目前提供引擎来源和独立运行说明；尚未将 PhoenixQR 的完整源码与 OpenCV WebAssembly 二进制合并进本项目。微信圆角模块、中心 Logo 的原始外观仍需图像轮廓层单独处理；标准模块矩阵重建不等于复刻圆角轮廓。请对导出结果重新扫码验证。
+**重要边界：** PhoenixQR 输出的是从图像采样得到的 QR 模块矩阵；它不保证逐像素还原圆角模块、中心 Logo 或装饰性图案。微信圆角模块的外观描摹需要独立图像轮廓层。导出后仍需实际扫码验证。
