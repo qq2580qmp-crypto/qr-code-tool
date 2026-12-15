@@ -128,7 +128,7 @@ function rebuild(){
  try{
   matrix=QRCode.create(text,{errorCorrectionLevel:$('level').value});qrText=text;
   const size=Math.max(128,Math.min(4096,Number($('size').value)||1024));
-  if(!matrix.recovered)matrix={size:matrix.modules.size,get:(x,y)=>matrix.modules.get(x,y),version:matrix.version};
+  if(!matrix.recovered){const generated=matrix;matrix={size:generated.modules.size,get:(x,y)=>generated.modules.get(x,y),version:generated.version};}
   renderMatrix();
   status('ok','矢量二维码已重建。建议使用手机扫码验证后再用于印刷或发布。');
  }catch(e){matrix=null;status('error','重建失败：'+e.message+'。内容可能过长或包含不支持的数据。')}
