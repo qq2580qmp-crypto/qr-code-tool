@@ -30,6 +30,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width
 <div class="status" id="decodeStatus" role="status"></div>
 <div class="field"><label for="payload">识别内容（也可以手动粘贴或修改）</label><textarea id="payload" placeholder="识别成功后，二维码内容会显示在这里；也可以直接输入网址或文本生成矢量码。"></textarea></div>
 <div class="actions"><button class="btn primary" id="rebuild">重建标准二维码</button><button class="btn" id="trace">保留原图外观并矢量化</button><button class="btn" id="copy">复制内容</button><button class="btn" id="clear">清空</button></div>
+<div class="note" style="margin-top:12px"><strong>需要更可靠的原图模块提取？</strong><br>当前页面的标准重建与轮廓描摹不等同于原始模块矩阵提取。请使用已整理的 PhoenixQR 独立提取流程：<a href="https://github.com/Yamonov/PhoenixQR" target="_blank" rel="noopener" style="color:#6ee7df">打开 PhoenixQR 引擎与本地运行说明</a>。</div>
 <div class="note">新增：圆角模块、微信中心 Logo、装饰型二维码可尝试“保留原图外观并矢量化”。此模式按原图明暗轮廓描摹，不依赖先解码二维码；建议上传单独的二维码图片（白底、深色图案），不要上传包含软件界面的截图。</div>
 </section>
 <section class="panel">
