@@ -99,7 +99,7 @@ function tryRecoverModules(imageData,loc){
   for(let i=0;i<4;i++){const [x,y]=src[i],p=pts[i];A.push([x,y,1,0,0,0,-x*p.x,-y*p.x]);B.push(p.x);A.push([0,0,0,x,y,1,-x*p.y,-y*p.y]);B.push(p.y)}
   const H=solve(A,B);if(!H)continue;
   const map=(x,y)=>{const z=H[6]*x+H[7]*y+1;return [(H[0]*x+H[1]*y+H[2])/z,(H[3]*x+H[4]*y+H[5])/z]};
-  const sample=(x,y)=>{const p=map(x+.5,y+.5),ix=Math.round(p[0]),iy=Math.round(p[1]);return ix<0||iy<0||ix>=w||iy>=hg?null:gray[iy*w+ix]<t};
+  const sample=(x,y)=>{const p=map(x+.5,y+.5),ix=Math.round(p[0]),iy=Math.round(p[1]);return ix<0||iy<0||ix>=w||iy>=hg?null:gray[iy*w+ix]<=t};
   let hit=0,count=0;
   for(const [ox,oy] of [[0,0],[n-7,0],[0,n-7]])for(let y=0;y<7;y++)for(let x=0;x<7;x++){const v=sample(ox+x,oy+y);if(v===null)continue;const e=x===0||x===6||y===0||y===6||(x>=2&&x<=4&&y>=2&&y<=4);if(v===e)hit++;count++}
   for(let i=8;i<n-8;i++)for(const [x,y] of [[i,6],[6,i]]){const v=sample(x,y);if(v!==null){if(v===(i%2===0))hit++;count++}}
