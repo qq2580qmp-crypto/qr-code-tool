@@ -123,7 +123,6 @@ function decodeWithPreprocessing(sourceCanvas){
  return null;
 }
 function renderMatrix(){
- rawSvg=null;
  if(!matrix)return;
  const size=Math.max(128,Math.min(4096,Number($('size').value)||1024));
  $('result').innerHTML=buildSvg(matrix,size);
@@ -164,8 +163,8 @@ $('eps').addEventListener('click',()=>{
  download('qr-vector.eps',ps,'application/postscript');
 });
 $('pdf').addEventListener('click',()=>{
- if(!matrix&&!rawSvg)return;
- const svg=rawSvg||buildSvg(matrix,currentSize());
+ if(!matrix)return;
+ const svg=buildSvg(matrix,currentSize());
  const w=window.open('','_blank');if(!w){alert('浏览器拦截了弹出窗口，请允许本站打开新窗口后重试。');return}
  w.document.write('<!doctype html><html><head><title>QR Vector PDF</title><style>@page{size:auto;margin:15mm}body{margin:0;display:grid;place-items:center;min-height:90vh}svg{width:min(180mm,90vw);height:auto}</style></head><body>'+svg+'</body></html>');
  w.document.close();w.onload=()=>w.print();
